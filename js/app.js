@@ -316,10 +316,65 @@
         v.setInt16(44 + (dest + i) * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
       }
       const base = (P.titulo || 'cancion').replace(/[\\/:*?"<>|]+/g, '').trim().slice(0, 50) || 'cancion';
-      descargarBlob(base + ' - voz ' + t.nombre.toLowerCase() + '.wav', new Blob([buf], { type: 'audio/wav' }));
+      descargarBlob(base + ' - voz ' + t.nombre.toLowerCase() + '.wav', new Blob([buf], { type: 'audio/wav' }), 'Voz exportada');
     } catch (e) {
       console.error(e);
       toast('No se pudo exportar la voz');
+    }
+  }
+  // WAV de 16 bits a partir de canales de audio; si algo se pasa del máximo, baja todo un poco
+  function wavDe(canales, sr) {
+    const n = canales[0].length, nc = canales.length;
+    let max = 0;
+    for (const c of canales) for (let i = 0; i < n; i++) { const a = Math.abs(c[i]); if (a > max) max = a; }
+    const k = max > 0.98 ? 0.98 / max : 1;
+    const buf = new ArrayBuffer(44 + n * nc * 2), v = new DataView(buf);
+    const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * nc * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, nc, true); v.setUint32(24, sr, true);
+    v.setUint32(28, sr * nc * 2, true); v.setUint16(32, nc * 2, true); v.setUint16(34, 16, true);
+    w(36, 'data'); v.setUint32(40, n * nc * 2, true);
+    let o = 44;
+    for (let i = 0; i < n; i++) for (let c = 0; c < nc; c++) {
+      const s = Math.max(-1, Math.min(1, canales[c][i] * k));
+      v.setInt16(o, s < 0 ? s * 0x8000 : s * 0x7fff, true); o += 2;
+    }
+    return new Blob([buf], { type: 'audio/wav' });
+  }
+  // Canción completa: la pista y la voz de la toma elegida mezcladas con los volúmenes de 🎚
+  async function exportarCancion() {
+    if (!P.audio) return toast('Primero carga la pista o crea un beat');
+    toast('Mezclando la canción…');
+    try {
+      const pista = await decodificar(P.audio), sr = pista.sampleRate;
+      const t = P.vozMute ? null : vozActiva();
+      const vp = P.volPista != null ? P.volPista : 1, vv = P.volVoz != null ? P.volVoz : 1;
+      let vozBuf = null, off = 0;
+      if (t) { vozBuf = await decodificar(t.blob); off = Math.round(inicioToma(t) * sr); }
+      const finVoz = vozBuf ? off + vozBuf.length : 0;
+      const n = Math.max(pista.length, finVoz), nc = Math.min(2, pista.numberOfChannels);
+      const canales = [];
+      for (let c = 0; c < nc; c++) {
+        const sal = new Float32Array(n), src = pista.getChannelData(c);
+        for (let i = 0; i < src.length; i++) sal[i] = src[i] * vp;
+        canales.push(sal);
+      }
+      if (vozBuf) {
+        const vc = [];
+        for (let c = 0; c < vozBuf.numberOfChannels; c++) vc.push(vozBuf.getChannelData(c));
+        for (let i = Math.max(0, -off); i < vozBuf.length; i++) {
+          let s = 0;
+          for (const c of vc) s += c[i];
+          s = s / vc.length * vv;
+          for (const sal of canales) sal[off + i] += s; // la voz va al centro
+        }
+      }
+      const base = (P.titulo || 'cancion').replace(/[\\/:*?"<>|]+/g, '').trim().slice(0, 50) || 'cancion';
+      descargarBlob(base + (t ? '' : ' - sin voz') + '.wav', wavDe(canales, sr), 'Canción exportada');
+      if (!t) toast('No hay toma de voz elegida: se exportó solo la pista');
+    } catch (e) {
+      console.error(e);
+      toast('No se pudo exportar la canción');
     }
   }
   function actualizarTiempo() {
@@ -697,7 +752,7 @@
     if (ANDROID) { ANDROID.copiar(t); return; }
     await navigator.clipboard.writeText(t);
   }
-  async function descargarBlob(nombre, blob) {
+  async function descargarBlob(nombre, blob, aviso) {
     if (ANDROID && ANDROID.binarioInicio) {
       // se manda por partes en base64 para no saturar el puente con archivos grandes
       const bytes = new Uint8Array(await blob.arrayBuffer()), TROZO = 393216;
@@ -716,7 +771,7 @@
     a.download = nombre;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-    toast('Voz exportada');
+    toast(aviso || 'Archivo listo');
   }
   function descargar(nombre, texto) {
     if (ANDROID) { ANDROID.guardarArchivo(nombre, texto); return; }
@@ -994,6 +1049,11 @@
       else if (m === 'importar') $('#archivoLetra').click();
       else if (m === 'lrc') { descargar(nombreArchivo('lrc'), textoLrc()); if (!ANDROID) toast('Archivo .lrc listo'); }
       else if (m === 'voz') exportarVoz();
+      else if (m === 'cancion') exportarCancion();
+      else if (m === 'beat') {
+        if (!P.beat || !P.beat.cancion.length) return toast('Primero crea un beat en 🥁 Beats');
+        window.Estudio.exportar();
+      }
       else if (m === 'txt') { descargar(nombreArchivo('txt'), textoPlano()); if (!ANDROID) toast('Archivo .txt listo'); }
       else if (m === 'copiar') { try { await copiarTexto(textoPlano()); toast('Letra copiada'); } catch (_) { toast('No se pudo copiar'); } }
       else if (m === 'sinalefa') {
@@ -1069,7 +1129,7 @@
   // Lo que el estudio de beats necesita de la app
   window.Compositor = {
     get P() { return P; },
-    cambio, toast, cambiarPista,
+    cambio, toast, cambiarPista, descargarBlob,
     pausar: () => { if (!audio.paused) audio.pause(); }
   };
 

@@ -227,6 +227,7 @@ body.vista-estudio #barraSync, body.vista-estudio #hoja{display:none!important}
 .repetir input{width:56px;background:var(--panel2);border:1px solid var(--borde);border-radius:8px;padding:6px;color:var(--texto);text-align:center}
 #duracionBeat{font-weight:700;color:var(--texto)}
 .usar-beat{width:100%;padding:14px;font-size:16px}
+.usar-beat + .usar-beat{margin-top:8px}
 .usar-beat:disabled{opacity:.6}
 @media (max-width:899px){ body.escribiendo .estudio-btn{display:none} }
 

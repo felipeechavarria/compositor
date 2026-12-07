@@ -570,6 +570,27 @@
     } else programarHasta(Infinity);
     return wavMono(await off.startRendering());
   }
+  const nombreBeat = b => 'Beat ' + b.bpm + ' BPM - ' + NOTAS[b.tono] + ' ' + (ESCALAS[b.escala] || ESCALAS.menor).n.toLowerCase() + '.wav';
+  // Guarda el beat como archivo en el celular (sin tocar la pista de la canción)
+  async function exportar() {
+    const b = B();
+    if (!b.cancion.length) return C().toast('Agrega patrones al orden de la canción');
+    stop();
+    const btn = $('#btnExportarBeat'), texto = btn.textContent;
+    btn.disabled = true;
+    C().toast('Creando el beat…');
+    try {
+      const wav = await crearArchivo(f => { btn.textContent = 'Creando el beat… ' + Math.round(f * 100) + '%'; });
+      const titulo = (C().P.titulo || '').replace(/[\\/:*?"<>|]+/g, '').trim().slice(0, 40);
+      C().descargarBlob((titulo ? titulo + ' - ' : '') + nombreBeat(b), wav, 'Beat exportado');
+    } catch (e) {
+      console.error(e);
+      C().toast('No se pudo crear el beat: ' + e.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = texto;
+    }
+  }
   async function usarComoPista() {
     const b = B(), P = C().P;
     if (!b.cancion.length) return C().toast('Agrega patrones al orden de la canción');
@@ -581,8 +602,7 @@
     btn.textContent = 'Creando el beat…';
     try {
       const wav = await crearArchivo(f => { btn.textContent = 'Creando el beat… ' + Math.round(f * 100) + '%'; });
-      const nombre = 'Beat ' + b.bpm + ' BPM - ' + NOTAS[b.tono] + ' ' + (ESCALAS[b.escala] || ESCALAS.menor).n.toLowerCase() + '.wav';
-      C().cambiarPista(new File([wav], nombre, { type: 'audio/wav' }));
+      C().cambiarPista(new File([wav], nombreBeat(b), { type: 'audio/wav' }));
       cerrar();
       C().toast('¡Beat listo! Ya es la pista de tu canción');
     } catch (e) {
@@ -722,6 +742,7 @@
       B().repetir = Math.max(1, Math.min(64, parseInt(e.target.value, 10) || 1)); renderOrden(); cambio();
     });
     $('#btnUsarBeat').addEventListener('click', usarComoPista);
+    $('#btnExportarBeat').addEventListener('click', exportar);
     document.addEventListener('keydown', e => {
       if (!document.body.classList.contains('vista-estudio') || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
       if (e.code === 'Space') { e.preventDefault(); play(R.modo || 'patron'); }
@@ -731,7 +752,7 @@
   }
 
   window.Estudio = {
-    abrir, cerrar, abierto: () => document.body.classList.contains('vista-estudio'),
+    abrir, cerrar, exportar, abierto: () => document.body.classList.contains('vista-estudio'),
     crearArchivo, cargarInstrumento // para pruebas
   };
   eventos();
