@@ -1,0 +1,4 @@
+Grabaciones de instrumentos: tonejs-instruments, de Nicholaus Brosowsky
+https://github.com/nbrosowsky/tonejs-instruments
+Licencia CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/).
+Cambios: recortadas, pasadas a mono, volumen igualado y comprimidas.

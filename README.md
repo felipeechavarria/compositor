@@ -10,6 +10,12 @@ App web (instalable en el celular) para escribir canciones:
 - **Grabar voz en un canal aparte**: «● Grabar» reproduce el beat y graba tu voz como una toma separada
   (el beat no se modifica). Varias tomas por canción, volumen de pista y voz, ajuste de sincronía en ms
   y exportación de la voz sola en **WAV alineado al segundo 0:00 del beat** (para mezclar después).
+- **Estudio de beats** (🥁): batería por pasos, bajo y melodía, patrones y orden de la canción.
+  Además de los sonidos sintetizados trae **14 instrumentos reales** (piano de cola, guitarras, bajo
+  eléctrico, contrabajo, violín, chelo, flauta, saxofón, trompeta, arpa, xilófono, órgano) que se
+  descargan la primera vez que se eligen. Grabaciones de
+  [tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments) (Nicholaus Brosowsky, CC BY 3.0),
+  recortadas y comprimidas con `herramientas/preparar_sonidos.py`.
 - Conteo de **sílabas** por verso (con o sin sinalefas) y **colores** para los versos que riman entre sí.
 - Todo se guarda en el dispositivo (IndexedDB), incluida la pista. Exporta e importa **.lrc** (letra sincronizada) y .txt.
 

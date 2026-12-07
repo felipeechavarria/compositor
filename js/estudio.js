@@ -1,5 +1,6 @@
 // Estudio de beats: batería por pasos, bajo y melodía, patrones y orden de la canción.
-// Todos los sonidos se generan aquí mismo (no usa muestras de audio).
+// Los sonidos sintetizados se generan aquí mismo; los instrumentos reales son grabaciones
+// (carpeta sonidos/) que se descargan la primera vez que se eligen y quedan guardadas.
 'use strict';
 (function () {
   const $ = s => document.querySelector(s);
@@ -22,6 +23,18 @@
     bajo: { '808': '808', sub: 'Sub', synth: 'Bajo sintetizado' },
     melodia: { piano: 'Piano eléctrico', pluck: 'Pluck', pad: 'Pad', campana: 'Campana' }
   };
+  // Instrumentos reales: id -> [nombre, segundos que tarda en apagarse al soltar la nota]
+  const REALES = {
+    bajo: { 'r-bajo-electrico': ['Bajo eléctrico', 0.12], 'r-contrabajo': ['Contrabajo', 0.15] },
+    melodia: {
+      'r-piano': ['Piano de cola', 0.4], 'r-guitarra-acustica': ['Guitarra acústica', 0.35],
+      'r-guitarra-nylon': ['Guitarra española', 0.35], 'r-guitarra-electrica': ['Guitarra eléctrica', 0.3],
+      'r-arpa': ['Arpa', 0.6], 'r-violin': ['Violín', 0.2], 'r-chelo': ['Chelo', 0.2], 'r-flauta': ['Flauta', 0.12],
+      'r-saxofon': ['Saxofón', 0.12], 'r-trompeta': ['Trompeta', 0.1], 'r-xilofono': ['Xilófono', 0.5], 'r-organo': ['Órgano', 0.08]
+    }
+  };
+  const esReal = id => typeof id === 'string' && id.startsWith('r-');
+  const nombreSonido = (inst, id) => (REALES[inst][id] ? REALES[inst][id][0] : SONIDOS[inst][id] || id);
   const DURACIONES = { 1: '1 paso', 2: '2 pasos', 4: '4 pasos', 8: '8 pasos', 16: 'Compás entero' };
   const PLANTILLAS = {
     boombap: { n: 'Boom bap', bpm: 90, swing: 0.35, b: { bombo: 'x......x..x.....', caja: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.' } },
@@ -45,7 +58,7 @@
     p.bajo = [{ p: 0, g: 0, d: 6 }, { p: 7, g: 0, d: 3 }, { p: 10, g: 4, d: 6 }];
     p.melodia = [{ p: 0, g: 9, d: 2 }, { p: 3, g: 7, d: 2 }, { p: 6, g: 8, d: 4 }, { p: 12, g: 6, d: 4 }];
     return {
-      bpm: pl.bpm, swing: pl.swing, tono: 9, escala: 'menor', sonidoBajo: '808', sonidoMel: 'piano',
+      bpm: pl.bpm, swing: pl.swing, tono: 9, escala: 'menor', sonidoBajo: '808', sonidoMel: 'r-piano',
       vol: { bateria: 0.9, bajo: 0.8, melodia: 0.55 }, mute: {}, patrones: [p], cancion: [0], repetir: 8, actual: 0
     };
   }
@@ -60,6 +73,67 @@
   const nombreNota = m => NOTAS[m % 12] + (Math.floor(m / 12) - 1);
   const frec = m => 440 * Math.pow(2, (m - 69) / 12);
   const letra = i => String.fromCharCode(65 + (i % 26)) + (i >= 26 ? Math.floor(i / 26) : '');
+
+  // ---------- Instrumentos reales (grabaciones) ----------
+  // En el APK la app vive en otra dirección, así que las grabaciones se piden a la página pública.
+  const URL_SONIDOS = (location.hostname === 'appassets.androidplatform.net' ? 'https://felipeechavarria.github.io/compositor/' : '') + 'sonidos/';
+  const CACHE_SONIDOS = 'compositor-sonidos-1';
+  const MUESTRAS = { lista: null, buf: {}, cargando: {} };
+  async function traer(ruta, primeroRed) {
+    const url = URL_SONIDOS + ruta;
+    let cache = null;
+    try { cache = await caches.open(CACHE_SONIDOS); } catch (e) { }
+    if (cache && !primeroRed) { const r = await cache.match(url); if (r) return r; }
+    try {
+      const r = await fetch(url, { cache: 'no-cache' });
+      if (!r.ok) throw new Error('error ' + r.status);
+      if (cache) await cache.put(url, r.clone());
+      return r;
+    } catch (e) {
+      const r = cache && await cache.match(url);
+      if (r) return r;
+      throw e;
+    }
+  }
+  let ctxDecodificar = null;
+  function decodificarMuestra(ab) {
+    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!ctxDecodificar) ctxDecodificar = new OAC(1, 1, 44100);
+    return new Promise((ok, mal) => ctxDecodificar.decodeAudioData(ab, ok, mal));
+  }
+  // Descarga (o saca de lo guardado) todas las notas de un instrumento real
+  function cargarInstrumento(id, progreso) {
+    if (!esReal(id) || MUESTRAS.buf[id]) return Promise.resolve();
+    if (MUESTRAS.cargando[id]) return MUESTRAS.cargando[id];
+    const carpeta = id.slice(2);
+    MUESTRAS.cargando[id] = (async () => {
+      if (!MUESTRAS.lista) MUESTRAS.lista = await (await traer('lista.json', true)).json();
+      const notas = MUESTRAS.lista[carpeta];
+      if (!notas) throw new Error('instrumento desconocido');
+      let listas = 0;
+      const set = await Promise.all(notas.map(async m => {
+        const b = await decodificarMuestra(await (await traer(carpeta + '/' + m + '.mp3')).arrayBuffer());
+        if (progreso) progreso(++listas / notas.length);
+        return { m, b };
+      }));
+      MUESTRAS.buf[id] = set;
+    })().finally(() => { delete MUESTRAS.cargando[id]; });
+    return MUESTRAS.cargando[id];
+  }
+  // Al elegir un instrumento: muestra el avance y avisa si no hay internet
+  async function prepararSonido(inst, id, alTerminar) {
+    if (!esReal(id) || MUESTRAS.buf[id]) { if (alTerminar) alTerminar(); return; }
+    const nombre = nombreSonido(inst, id);
+    C().toast('Descargando ' + nombre + '…');
+    try {
+      await cargarInstrumento(id, f => { if (f < 1) C().toast('Descargando ' + nombre + '… ' + Math.round(f * 100) + '%'); });
+      C().toast(nombre + ' listo 🎶');
+      if (alTerminar) alTerminar();
+    } catch (e) {
+      console.error(e);
+      C().toast('No se pudo descargar ' + nombre + '. Revisa el internet (mientras tanto suena uno sintetizado).');
+    }
+  }
 
   // ---------- Motor de sonido (sirve para tocar en vivo y para crear el archivo) ----------
   function crearMotor(ctx, salida) {
@@ -132,7 +206,25 @@
       const o = ctx.createOscillator(); o.type = tipo; o.frequency.value = f; if (det) o.detune.value = det;
       return o;
     }
+    // nota con una grabación real: usa la más cercana y la afina
+    function muestra(t, midi, dur, set, suelta, pista, pico) {
+      let s = set[0];
+      for (const x of set) if (Math.abs(x.m - midi) < Math.abs(s.m - midi)) s = x;
+      const src = ctx.createBufferSource(), g = ctx.createGain();
+      src.buffer = s.b;
+      src.playbackRate.value = Math.pow(2, (midi - s.m) / 12);
+      g.gain.setValueAtTime(pico, t);
+      const fin = t + Math.max(dur, 0.05);
+      g.gain.setTargetAtTime(0, fin, suelta / 3);
+      src.connect(g); g.connect(pistas[pista]);
+      src.start(t); src.stop(fin + suelta + 0.05);
+      soltar(src, g);
+    }
     function bajo(t, midi, dur, tipo) {
+      if (esReal(tipo)) {
+        if (MUESTRAS.buf[tipo]) return muestra(t, midi, dur, MUESTRAS.buf[tipo], REALES.bajo[tipo][1], 'bajo', 0.9);
+        tipo = 'synth'; // aún no se ha descargado
+      }
       const f = frec(midi), g = ctx.createGain(), o = ctx.createOscillator();
       let fin;
       g.connect(pistas.bajo);
@@ -156,6 +248,10 @@
       soltar(o, g);
     }
     function melodia(t, midi, dur, tipo) {
+      if (esReal(tipo)) {
+        if (MUESTRAS.buf[tipo]) return muestra(t, midi, dur, MUESTRAS.buf[tipo], REALES.melodia[tipo][1], 'melodia', 0.7);
+        tipo = 'piano'; // aún no se ha descargado
+      }
       const f = frec(midi), g = ctx.createGain(), os = [];
       g.connect(pistas.melodia);
       let fin;
@@ -301,6 +397,12 @@
   function opcionesSelect(obj, val) {
     return Object.keys(obj).map(k => '<option value="' + k + '"' + (String(k) === String(val) ? ' selected' : '') + '>' + obj[k] + '</option>').join('');
   }
+  function opcionesSonido(inst, val) {
+    const reales = {};
+    Object.keys(REALES[inst]).forEach(k => { reales[k] = REALES[inst][k][0]; });
+    return '<optgroup label="Instrumentos reales">' + opcionesSelect(reales, val) + '</optgroup>' +
+      '<optgroup label="Sintetizados">' + opcionesSelect(SONIDOS[inst], val) + '</optgroup>';
+  }
   function renderOpciones() {
     const b = B(), el = $('#opcionesInst');
     $$('.tab-inst').forEach(x => x.classList.toggle('activa', x.dataset.inst === E.inst));
@@ -314,7 +416,7 @@
       const esc = {};
       Object.keys(ESCALAS).forEach(k => { esc[k] = ESCALAS[k].n; });
       el.innerHTML =
-        '<label>Sonido <select id="selSonido">' + opcionesSelect(SONIDOS[E.inst], E.inst === 'bajo' ? b.sonidoBajo : b.sonidoMel) + '</select></label>' +
+        '<label>Sonido <select id="selSonido">' + opcionesSonido(E.inst, E.inst === 'bajo' ? b.sonidoBajo : b.sonidoMel) + '</select></label>' +
         '<label>Tono <select id="selTono">' + opcionesSelect(tonos, b.tono) + '</select></label>' +
         '<label>Escala <select id="selEscala">' + opcionesSelect(esc, b.escala) + '</select></label>' +
         '<label>Duración <select id="selDur">' + opcionesSelect(DURACIONES, E.dur) + '</select></label>' +
@@ -437,6 +539,11 @@
   async function crearArchivo(progreso) {
     const b = B();
     if (!b.cancion.length) throw new Error('El orden de la canción está vacío');
+    for (const [inst, id] of [['bajo', b.sonidoBajo], ['melodia', b.sonidoMel]]) {
+      try { await cargarInstrumento(id); } catch (e) {
+        throw new Error('falta descargar ' + nombreSonido(inst, id) + '; conéctate a internet una vez');
+      }
+    }
     const sd = 60 / b.bpm / 4, total = b.cancion.length * PASOS * b.repetir, sr = 44100;
     const dur = total * sd + 1.5;
     const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
@@ -496,6 +603,9 @@
     $('#estudio').hidden = false;
     window.scrollTo(0, 0);
     render();
+    [['bajo', P.beat.sonidoBajo], ['melodia', P.beat.sonidoMel]].forEach(([inst, id]) => {
+      if (esReal(id) && !MUESTRAS.buf[id]) prepararSonido(inst, id);
+    });
   }
   function cerrar() {
     stop();
@@ -551,7 +661,11 @@
     $('#opcionesInst').addEventListener('change', e => {
       const b = B(), id = e.target.id, v = e.target.value;
       if (id === 'selPlantilla') return aplicarPlantilla(v);
-      if (id === 'selSonido') { if (E.inst === 'bajo') b.sonidoBajo = v; else b.sonidoMel = v; }
+      if (id === 'selSonido') {
+        const inst = E.inst;
+        if (inst === 'bajo') b.sonidoBajo = v; else b.sonidoMel = v;
+        prepararSonido(inst, v, () => previa((m, t) => (inst === 'bajo' ? m.bajo(t, midiBajo(b, 0), 0.6, v) : m.melodia(t, midiMel(b, 0), 0.8, v))));
+      }
       else if (id === 'selTono') b.tono = +v;
       else if (id === 'selEscala') b.escala = v;
       else if (id === 'selDur') { E.dur = +v; return; }
@@ -618,7 +732,7 @@
 
   window.Estudio = {
     abrir, cerrar, abierto: () => document.body.classList.contains('vista-estudio'),
-    crearArchivo // para pruebas
+    crearArchivo, cargarInstrumento // para pruebas
   };
   eventos();
 })();
