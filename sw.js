@@ -1,5 +1,5 @@
 // Funciona sin internet: primero intenta la red y, si falla, usa la copia guardada.
-const CACHE = 'compositor-web-2';
+const CACHE = 'compositor-web-3';
 const ARCHIVOS = ['./', 'index.html', 'style.css', 'manifest.json', 'icon.svg',
   'version.json', 'js/palabras.js', 'js/rimas.js', 'js/db.js', 'js/app.js', 'js/estudio.js'];
 self.addEventListener('install', e => {
