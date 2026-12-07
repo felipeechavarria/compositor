@@ -1,0 +1,13 @@
+{
+  "name": "Compositor – letras, rimas y pista",
+  "short_name": "Compositor",
+  "description": "Escribe canciones con diccionario de rimas y sincroniza cada verso con la pista.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0e0e16",
+  "theme_color": "#0e0e16",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

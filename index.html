@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#0e0e16">
+<title>Compositor</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-tab="letra">
+
+<header class="barra">
+  <button id="btnMenu" class="icono" title="Menú">☰</button>
+  <input id="titulo" placeholder="Título de la canción" autocomplete="off">
+  <button id="btnEstudio" class="btn chico estudio-btn" title="Crear la base musical">🥁 Beats</button>
+  <span id="estadoGuardado" title="Estado de guardado"></span>
+</header>
+
+<div id="fijo">
+  <section id="reproductor">
+    <div id="sinAudio">
+      <label class="btn primario">🎵 Cargar pista
+        <input type="file" id="archivoAudio" accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac,.flac" hidden>
+      </label>
+      <small>MP3, WAV, M4A… La pista se guarda solo en este dispositivo.</small>
+    </div>
+    <div id="conAudio" hidden>
+      <canvas id="onda"></canvas>
+      <div class="tiempos">
+        <span id="tActual">0:00.0</span>
+        <span id="nombrePista"></span>
+        <span id="tTotal">0:00</span>
+      </div>
+      <div class="controles">
+        <button id="btnAtras" title="Atrás 5 s">⟲5</button>
+        <button id="btnPlay" class="play" title="Reproducir / pausa (Esc)">▶</button>
+        <button id="btnAdelante" title="Adelante 5 s">5⟳</button>
+        <button id="btnZoom" class="extra" title="Zoom de la onda">Todo</button>
+        <select id="velocidad" class="extra" title="Velocidad">
+          <option value="0.5">0.5x</option><option value="0.75">0.75x</option><option value="0.9">0.9x</option>
+          <option value="1" selected>1x</option><option value="1.1">1.1x</option><option value="1.25">1.25x</option>
+        </select>
+        <button id="btnA" class="extra" title="Inicio del bucle">A</button>
+        <button id="btnB" class="extra" title="Fin del bucle">B</button>
+        <button id="btnBucle" class="extra" title="Activar bucle A-B">🔁</button>
+      </div>
+      <div class="voz-fila extra">
+        <button id="btnGrabar" class="grabar" title="Grabar tu voz en un canal aparte (suena el beat)">● Grabar</button>
+        <select id="selToma" title="Toma de voz que suena con el beat"></select>
+        <button id="btnVozMute" title="Silenciar / activar la voz">🎤</button>
+        <button id="btnMezcla" title="Volumen, sincronía y exportar la voz">🎚</button>
+      </div>
+    </div>
+  </section>
+
+  <nav class="pestanas">
+    <button data-tab="letra" class="activa">✍️ Letra</button>
+    <button data-tab="rimas">🔤 Rimas</button>
+  </nav>
+
+  <div id="herramientas">
+    <span id="numVerso">Verso 1</span>
+    <button data-a="marcar" class="destacado" title="Poner el tiempo actual a este verso (Ctrl+Enter)">⏱ Marcar</button>
+    <button data-a="menos" title="Mover marca −0.1 s">−0.1</button>
+    <button data-a="mas" title="Mover marca +0.1 s">+0.1</button>
+    <button data-a="desde" title="Reproducir desde este verso">▶ Aquí</button>
+    <button data-a="bucle" title="Repetir este verso en bucle">🔁 Verso</button>
+    <button data-a="rimas" title="Buscar rimas de la última palabra">🔤 Rimas</button>
+    <button data-a="quitar" title="Quitar la marca de tiempo">✕ Marca</button>
+    <button data-a="borrar" title="Borrar el verso">🗑</button>
+  </div>
+</div>
+
+<main>
+  <section id="panelLetra" class="panel activo">
+    <div class="modo">
+      <button data-modo="escribir" class="activa">✍️ Escribir</button>
+      <button data-modo="sincronizar">⏱ Sincronizar</button>
+    </div>
+    <p id="ayudaSync" class="pista-ayuda" hidden>Dale ▶ y toca <b>MARCAR</b> justo cuando empieza cada verso. Toca un verso para empezar desde él.</p>
+    <div id="lineas"></div>
+    <button id="btnAgregarLinea" class="btn agregar">+ Agregar verso</button>
+    <p class="pista-ayuda">Escribe <b>[Coro]</b>, <b>[Verso 1]</b>… en una línea para separar secciones. El número de la derecha son las sílabas. Los versos que riman comparten color.</p>
+  </section>
+
+  <section id="panelRimas" class="panel">
+    <form id="formRima" autocomplete="off">
+      <input id="buscarRima" type="search" placeholder="Escribe una palabra…" enterkeyhint="search">
+      <button class="btn primario">Buscar</button>
+    </form>
+    <div id="infoPalabra"></div>
+    <div id="filtroSilabas" class="chips">
+      <button data-f="todas" class="activa">Todas</button>
+      <button data-f="1">1 sílaba</button><button data-f="2">2</button><button data-f="3">3</button>
+      <button data-f="4">4</button><button data-f="5">5+</button>
+    </div>
+    <div id="resultados"><p class="vacio">Escribe una palabra para ver con qué rima.</p></div>
+  </section>
+</main>
+
+<section id="estudio" hidden>
+  <header class="barra">
+    <button id="btnCerrarEstudio" class="icono" title="Volver a la letra">←</button>
+    <h1 class="titulo-estudio">Estudio de beats</h1>
+  </header>
+  <div class="transporte">
+    <button id="btnPlayPatron" class="btn">▶ Patrón</button>
+    <button id="btnPlayCancion" class="btn">▶ Canción</button>
+    <div class="bpm">
+      <button class="btn chico" data-bpm="-5">−</button>
+      <button id="bpmValor" class="bpm-valor" title="Tocar para escribir el tempo">90</button>
+      <button class="btn chico" data-bpm="5">+</button>
+      <small>BPM</small>
+    </div>
+    <label class="swing">Swing <input type="range" id="swing" min="0" max="1" step="0.05"><small id="swingValor">0%</small></label>
+  </div>
+
+  <div class="bloque">
+    <div class="fila-titulo"><b>Patrones</b><small>cada uno es un compás</small></div>
+    <div class="patrones-fila">
+      <div id="listaPatrones" class="chips-fila"></div>
+      <div id="accionesPatron" class="chips-fila">
+        <button class="btn chico" data-pa="nuevo">+ Nuevo</button>
+        <button class="btn chico" data-pa="duplicar">⧉ Copiar</button>
+        <button class="btn chico" data-pa="borrar">🗑</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs-inst">
+    <button class="tab-inst activa" data-inst="bateria">🥁 Batería</button>
+    <button class="tab-inst" data-inst="bajo">🎸 Bajo</button>
+    <button class="tab-inst" data-inst="melodia">🎹 Melodía</button>
+  </div>
+  <div id="opcionesInst" class="opciones-inst"></div>
+  <div class="rejilla-marco"><div id="rejilla" class="rejilla"></div></div>
+  <p class="pista-ayuda">Toca las casillas para poner o quitar sonidos. En bajo y melodía, el largo de cada nota lo eliges en «Duración». Toca el nombre de una fila para silenciarla (batería) o escuchar la nota.</p>
+
+  <div id="mezclaBeat" class="bloque mezcla-beat">
+    <div class="fila-titulo"><b>Volumen</b></div>
+    <label><span>🥁 Batería</span><input type="range" data-vol="bateria" min="0" max="1" step="0.05"><button data-mute="bateria">🔊</button></label>
+    <label><span>🎸 Bajo</span><input type="range" data-vol="bajo" min="0" max="1" step="0.05"><button data-mute="bajo">🔊</button></label>
+    <label><span>🎹 Melodía</span><input type="range" data-vol="melodia" min="0" max="1" step="0.05"><button data-mute="melodia">🔊</button></label>
+  </div>
+
+  <div class="bloque">
+    <div class="fila-titulo"><b>Orden de la canción</b><small>toca una parte para quitarla</small></div>
+    <div id="ordenCancion" class="chips-fila"></div>
+    <button id="btnAgregarOrden" class="btn chico agregar-orden">+ Agregar A</button>
+    <div class="repetir">
+      <label>Repetir el orden <input type="number" id="repetir" min="1" max="64" inputmode="numeric"> veces</label>
+      <span id="duracionBeat">≈ 0:00</span>
+    </div>
+    <button id="btnUsarBeat" class="btn primario usar-beat">✅ Usar como pista de la canción</button>
+  </div>
+</section>
+
+<div id="barraSync" hidden>
+  <button id="btnDeshacerSync" class="btn" title="Deshacer última marca">↶</button>
+  <button id="btnMarcar">MARCAR</button>
+</div>
+
+<div id="hoja" hidden>
+  <div id="hojaPalabra"></div>
+  <div class="hoja-botones">
+    <button data-h="insertar" class="btn primario">Insertar en verso <span id="hojaVerso">1</span></button>
+    <button data-h="copiar" class="btn">Copiar</button>
+    <button data-h="rimas" class="btn">Sus rimas</button>
+    <button data-h="cerrar" class="btn">✕</button>
+  </div>
+</div>
+
+<dialog id="dlgMenu">
+  <div class="menu-lista">
+    <button data-m="nuevo">📝 Nueva canción</button>
+    <button data-m="proyectos">📂 Mis canciones</button>
+    <button data-m="pista">🎵 Cambiar pista</button>
+    <button data-m="quitarPista">🔇 Quitar pista</button>
+    <button data-m="importar">📥 Importar letra (.lrc / .txt)</button>
+    <button data-m="lrc">📤 Exportar sincronizada (.lrc)</button>
+    <button data-m="txt">📄 Exportar texto (.txt)</button>
+    <button data-m="voz">🎤 Exportar voz de la toma (.wav)</button>
+    <button data-m="copiar">📋 Copiar letra</button>
+    <button data-m="sinalefa">🔢 Contar sinalefas: <b id="estSinalefa">sí</b></button>
+    <button data-m="ayuda">❓ Ayuda y atajos</button>
+    <button data-m="cerrar" class="cerrar">Cerrar</button>
+    <p id="versionApp" class="version"></p>
+  </div>
+</dialog>
+
+<dialog id="dlgProyectos">
+  <h2>Mis canciones</h2>
+  <ul id="listaProyectos"></ul>
+  <div class="dlg-pie"><button class="btn" data-cerrar>Cerrar</button></div>
+</dialog>
+
+<dialog id="dlgMezcla">
+  <h2>Voz y mezcla</h2>
+  <div class="mezcla">
+    <label class="vol"><span>🎵 Pista</span><input type="range" id="volPista" min="0" max="1" step="0.05"></label>
+    <label class="vol"><span>🎤 Voz</span><input type="range" id="volVoz" min="0" max="1" step="0.05"></label>
+    <label class="check"><input type="checkbox" id="chkEco"><span>Grabo <b>sin audífonos</b> (quita el beat que se cuela en el micrófono, pero la voz suena menos natural)</span></label>
+    <p id="sinToma" class="vacio">Aún no hay tomas. Pon la pista donde quieras empezar y toca <b>● Grabar</b>. Para terminar toca <b>■</b> o pausa.</p>
+    <div id="tomaInfo" hidden>
+      <div class="toma-cab"><b id="tomaNombre"></b><small id="tomaDatos"></small></div>
+      <p class="desc">Si la voz suena corrida respecto al beat, ajústala. Las próximas tomas usan el mismo ajuste.</p>
+      <div class="desfase">
+        <button class="btn chico" data-v="d-50">−50</button><button class="btn chico" data-v="d-10">−10</button>
+        <b id="tomaDesfase">0 ms</b>
+        <button class="btn chico" data-v="d10">+10</button><button class="btn chico" data-v="d50">+50</button>
+      </div>
+      <p class="desc centro">− adelanta la voz · + la atrasa</p>
+      <div class="toma-botones">
+        <button class="btn" data-v="escuchar">▶ Escuchar desde la toma</button>
+        <button class="btn primario" data-v="exportar">⬇ Exportar voz (.wav)</button>
+        <button class="btn" data-v="renombrar">✎ Renombrar</button>
+        <button class="btn" data-v="borrar">🗑 Borrar toma</button>
+      </div>
+      <p class="desc">El WAV empieza en el segundo 0:00 del beat y dura lo mismo: ponlo al inicio junto al beat en cualquier programa de mezcla y queda cuadrado.</p>
+    </div>
+  </div>
+  <div class="dlg-pie"><button class="btn" data-cerrar>Listo</button></div>
+</dialog>
+
+<dialog id="dlgAyuda">
+  <h2>Cómo usar</h2>
+  <div class="ayuda">
+    <p><b>1. Carga la pista</b> (el beat o la canción de referencia).</p>
+    <p><b>2. Escribe</b> la letra: cada línea es un verso. Enter crea un verso nuevo.</p>
+    <p><b>3. Sincroniza</b>: en modo ⏱ Sincronizar dale play y toca MARCAR al inicio de cada verso. Ajusta con −0.1 / +0.1.</p>
+    <p><b>4. Practica</b>: con la pista sonando, el verso actual se ilumina. «🔁 Verso» repite solo ese pedazo.</p>
+    <p><b>🥁 Beats</b>: crea tu base con batería, bajo y melodía. Cada patrón es un compás; ponlos en el «Orden de la canción» y toca «Usar como pista» para escribir y grabar encima.</p>
+    <p><b>Grabar voz</b>: «● Grabar» reproduce el beat y graba tu voz en un canal aparte (el beat no se modifica). Usa audífonos para que el beat no se cuele. Cada grabación es una toma; elige cuál suena, ajusta volúmenes en 🎚 y exporta la voz sola en WAV.</p>
+    <p><b>Rimas</b>: «consonante» suena igual desde la vocal acentuada (corazón / canción). «Asonante» solo coinciden las vocales (amor / canción). Tus propias palabras se añaden al diccionario.</p>
+    <p><b>En la onda</b>: toca para saltar. Las rayas azules son tus versos; «Todo / 20s / 6s» cambia el zoom para marcar con precisión.</p>
+    <p><b>Atajos (teclado)</b>: Esc = play/pausa · Ctrl+Enter = marcar verso · en modo Sincronizar: Enter o M = marcar, Retroceso = deshacer, Espacio = play/pausa.</p>
+  </div>
+  <div class="dlg-pie"><button class="btn" data-cerrar>Entendido</button></div>
+</dialog>
+
+<input type="file" id="archivoLetra" accept=".lrc,.txt,text/plain" hidden>
+<div id="aviso" hidden><span id="avisoTexto"></span><button id="avisoBoton" class="btn chico primario"></button><button id="avisoCerrar" class="aviso-cerrar" title="Cerrar">✕</button></div>
+<div id="toast"></div>
+
+<script src="js/palabras.js"></script>
+<script src="js/rimas.js"></script>
+<script src="js/db.js"></script>
+<script src="js/app.js"></script>
+<script src="js/estudio.js"></script>
+</body>
+</html>

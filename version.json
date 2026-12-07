@@ -1,0 +1,21 @@
+{
+  "web": 2,
+  "apkMin": 3,
+  "apk": {
+    "versionCode": 3,
+    "versionName": "1.2",
+    "url": "https://github.com/felipeechavarria/compositor/releases/latest/download/Compositor.apk"
+  },
+  "archivos": [
+    "index.html",
+    "style.css",
+    "manifest.json",
+    "icon.svg",
+    "sw.js",
+    "js/palabras.js",
+    "js/rimas.js",
+    "js/db.js",
+    "js/app.js",
+    "js/estudio.js"
+  ]
+}
