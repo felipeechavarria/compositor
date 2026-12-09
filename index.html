@@ -126,6 +126,7 @@
         <button class="btn chico" data-pa="nuevo">+ Nuevo</button>
         <button class="btn chico" data-pa="duplicar">⧉ Copiar</button>
         <button class="btn chico" data-pa="borrar">🗑</button>
+        <button class="btn chico" id="btnCopiarAudio">🎸 Copiar de un audio</button>
       </div>
     </div>
   </div>
@@ -200,6 +201,50 @@
   <div class="dlg-pie"><button class="btn" data-cerrar>Cerrar</button></div>
 </dialog>
 
+<dialog id="dlgCopiar">
+  <h2>🎸 Copiar notas de un audio</h2>
+  <div class="copiar">
+    <p class="desc">Elige un pedazo donde el instrumento (guitarra, piano…) se escuche claro. La app saca las notas y las pone en patrones nuevos para que las cambies a tu gusto. Sale aproximado: tómalo como un borrador.</p>
+    <div class="copiar-fuente">
+      <button class="btn" data-c="pista">🎵 La pista de la canción</button>
+      <button class="btn" data-c="archivo">📁 Otro audio</button>
+    </div>
+    <input type="file" id="archivoCopiar" accept="audio/*" hidden>
+    <div id="copiarPaso2" hidden>
+      <p class="copiar-nombre" id="copiarNombre"></p>
+      <div class="copiar-player">
+        <button class="btn chico" data-c="play" id="copiarPlay">▶</button>
+        <input type="range" id="copiarPos" min="0" max="1" step="0.01" value="0">
+        <span id="copiarTiempo">0:00</span>
+      </div>
+      <p class="desc">1. Dale ▶ y toca <b>Marcar inicio</b> justo en el primer tiempo del compás donde empieza lo que quieres copiar.</p>
+      <div class="copiar-inicio">
+        <button class="btn primario" data-c="marcar">⏱ Marcar inicio</button>
+        <button class="btn chico" data-c="menos">−0.05</button>
+        <b id="copiarInicio">0:00.00</b>
+        <button class="btn chico" data-c="mas">+0.05</button>
+      </div>
+      <p class="desc">2. Revisa el tempo y escucha el pedazo: debe empezar y terminar en el tiempo.</p>
+      <div class="copiar-opciones">
+        <label class="ancho">Tempo
+          <span class="copiar-bpm"><button class="btn chico" data-c="bpm-">−</button><b id="copiarBpm">90</b><button class="btn chico" data-c="bpm+">+</button><button class="btn chico" data-c="mitad">÷2</button><button class="btn chico" data-c="doble">×2</button></span>
+        </label>
+        <label>Compases <select id="copiarCompases"><option value="1">1</option><option value="2" selected>2</option><option value="4">4</option><option value="8">8</option></select></label>
+        <label>Notas <select id="copiarSens"><option value="pocas">Pocas (solo las claras)</option><option value="normal" selected>Normal</option><option value="muchas">Muchas</option></select></label>
+        <label class="ancho">Poner en <select id="copiarDestino"><option value="melodia">Melodía</option><option value="bajo">Bajo</option><option value="ambos">Melodía y bajo (separa graves)</option></select></label>
+        <label class="ancho">Instrumento <select id="copiarInst"></select></label>
+      </div>
+      <p class="desc" id="copiarTempoInfo"></p>
+      <div class="copiar-acciones">
+        <button class="btn" data-c="escuchar" id="copiarEscuchar">🔁 Escuchar el pedazo</button>
+        <button class="btn primario" data-c="copiar" id="copiarBoton">🎸 Copiar notas</button>
+      </div>
+      <p class="copiar-estado" id="copiarEstado"></p>
+    </div>
+  </div>
+  <div class="dlg-pie"><button class="btn" data-c="cerrar">Cerrar</button></div>
+</dialog>
+
 <dialog id="dlgMezcla">
   <h2>Voz y mezcla</h2>
   <div class="mezcla">
@@ -237,6 +282,7 @@
     <p><b>4. Practica</b>: con la pista sonando, el verso actual se ilumina. «🔁 Verso» repite solo ese pedazo.</p>
     <p><b>🥁 Beats</b>: crea tu base con batería, bajo y melodía. Cada patrón es un compás; ponlos en el «Orden de la canción» y toca «Usar como pista» para escribir y grabar encima.</p>
     <p><b>Grabar voz</b>: «● Grabar» reproduce el beat y graba tu voz en un canal aparte (el beat no se modifica). Usa audífonos para que el beat no se cuele. Cada grabación es una toma; elige cuál suena, ajusta volúmenes en 🎚 y exporta la voz sola en WAV.</p>
+    <p><b>🎸 Copiar de un audio</b> (en Beats): carga una instrumental, marca dónde empieza el compás y la app saca el tempo, el tono y las notas aproximadas en patrones nuevos para que los edites. Funciona mejor donde el instrumento suena claro. Usa <a href="https://github.com/spotify/basic-pitch-ts" target="_blank" rel="noopener">Basic Pitch</a> de Spotify (licencia Apache 2.0).</p>
     <p><b>Instrumentos reales</b> (piano, guitarras, violín…): se descargan la primera vez que los eliges y luego funcionan sin internet. Grabaciones de <a href="https://github.com/nbrosowsky/tonejs-instruments" target="_blank" rel="noopener">tonejs-instruments</a> (Nicholaus Brosowsky, licencia CC BY 3.0).</p>
     <p><b>Rimas</b>: «consonante» suena igual desde la vocal acentuada (corazón / canción). «Asonante» solo coinciden las vocales (amor / canción). Tus propias palabras se añaden al diccionario.</p>
     <p><b>En la onda</b>: toca para saltar. Las rayas azules son tus versos; «Todo / 20s / 6s» cambia el zoom para marcar con precisión.</p>
@@ -254,5 +300,6 @@
 <script src="js/db.js"></script>
 <script src="js/app.js"></script>
 <script src="js/estudio.js"></script>
+<script src="js/copiar.js"></script>
 </body>
 </html>

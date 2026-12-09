@@ -101,7 +101,8 @@ def main():
             (CLON / ruta).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(origen, CLON / ruta)
     shutil.copytree(RAIZ / 'android', CLON / 'android', ignore=shutil.ignore_patterns('build'))
-    shutil.copytree(RAIZ / 'sonidos', CLON / 'sonidos')  # instrumentos reales (se bajan al elegirlos)
+    shutil.copytree(RAIZ / 'sonidos', CLON / 'sonidos')
+    shutil.copytree(RAIZ / 'vendor', CLON / 'vendor')  # detector de notas (se baja al usarlo)  # instrumentos reales (se bajan al elegirlos)
     shutil.copytree(RAIZ / 'herramientas', CLON / 'herramientas', ignore=shutil.ignore_patterns('__pycache__'))
     (CLON / '.nojekyll').write_text('')
 

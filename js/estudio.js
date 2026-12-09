@@ -76,11 +76,13 @@
 
   // ---------- Instrumentos reales (grabaciones) ----------
   // En el APK la app vive en otra dirección, así que las grabaciones se piden a la página pública.
-  const URL_SONIDOS = (location.hostname === 'appassets.androidplatform.net' ? 'https://felipeechavarria.github.io/compositor/' : '') + 'sonidos/';
+  const URL_APP = location.hostname === 'appassets.androidplatform.net' ? 'https://felipeechavarria.github.io/compositor/' : '';
+  const URL_SONIDOS = URL_APP + 'sonidos/';
   const CACHE_SONIDOS = 'compositor-sonidos-1';
   const MUESTRAS = { lista: null, buf: {}, cargando: {} };
-  async function traer(ruta, primeroRed) {
-    const url = URL_SONIDOS + ruta;
+  const traer = (ruta, primeroRed) => traerUrl(URL_SONIDOS + ruta, primeroRed);
+  // Pide un archivo y lo guarda para usarlo luego sin internet
+  async function traerUrl(url, primeroRed) {
     let cache = null;
     try { cache = await caches.open(CACHE_SONIDOS); } catch (e) { }
     if (cache && !primeroRed) { const r = await cache.match(url); if (r) return r; }
@@ -753,6 +755,11 @@
 
   window.Estudio = {
     abrir, cerrar, exportar, abierto: () => document.body.classList.contains('vista-estudio'),
+    // piezas internas que usa js/copiar.js
+    _int: {
+      B, PASOS, NOTAS, ESCALAS, REALES, URL_APP, traerUrl, nuevoPatron, letra, midiDe, render, stop,
+      cargarInstrumento, prepararSonido, nombreSonido, opcionesSonido
+    },
     crearArchivo, cargarInstrumento // para pruebas
   };
   eventos();

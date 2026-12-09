@@ -1,0 +1,8 @@
+Detector de notas para «Copiar notas de un audio» (se descarga solo al usarlo).
+
+- Basic Pitch, de Spotify (Apache 2.0): https://github.com/spotify/basic-pitch-ts
+  model.json y group1-shard1of1.bin son su modelo; licencia en LICENSE-basic-pitch.txt.
+- TensorFlow.js (Apache 2.0): https://github.com/tensorflow/tfjs
+
+detector.js es un solo archivo con los dos, armado con esbuild (núcleo de TensorFlow.js,
+lector de modelos y motores webgl/cpu). Expone window.DetectorNotas.

@@ -16,6 +16,10 @@ App web (instalable en el celular) para escribir canciones:
   descargan la primera vez que se eligen. Grabaciones de
   [tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments) (Nicholaus Brosowsky, CC BY 3.0),
   recortadas y comprimidas con `herramientas/preparar_sonidos.py`.
+- **Copiar notas de un audio** (🎸 en el estudio): de un pedazo de una instrumental saca tempo, tono y notas
+  aproximadas y las pone en patrones nuevos (melodía, bajo o ambos). Usa
+  [Basic Pitch](https://github.com/spotify/basic-pitch-ts) de Spotify (Apache 2.0) con TensorFlow.js,
+  empaquetado en `vendor/detector/` y descargado solo al usarlo.
 - Conteo de **sílabas** por verso (con o sin sinalefas) y **colores** para los versos que riman entre sí.
 - Todo se guarda en el dispositivo (IndexedDB), incluida la pista. Exporta e importa **.lrc** (letra sincronizada) y .txt.
 

@@ -228,6 +228,24 @@ body.vista-estudio #barraSync, body.vista-estudio #hoja{display:none!important}
 #duracionBeat{font-weight:700;color:var(--texto)}
 .usar-beat{width:100%;padding:14px;font-size:16px}
 .usar-beat + .usar-beat{margin-top:8px}
+
+/* Copiar notas de un audio */
+.copiar{padding:0 18px}
+.copiar-fuente,.copiar-acciones{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.copiar-nombre{margin:8px 0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.copiar-player{display:flex;align-items:center;gap:8px;margin:6px 0 10px}
+.copiar-player input{flex:1;accent-color:var(--acento)}
+.copiar-player span{font-variant-numeric:tabular-nums;font-size:14px;min-width:44px;text-align:right}
+.copiar-inicio{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px;margin-bottom:10px}
+.copiar-inicio .primario{grid-column:1/-1}
+.copiar-inicio b{min-width:62px;text-align:center;font-variant-numeric:tabular-nums}
+.copiar-opciones{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.copiar-opciones label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--tenue)}
+.copiar-opciones .ancho{grid-column:1/-1}
+.copiar-opciones select{width:100%;background:var(--panel2);border:1px solid var(--borde);border-radius:9px;padding:7px 6px;font-size:14px;color:var(--texto)}
+.copiar-bpm{display:flex;align-items:center;gap:6px}
+.copiar-bpm b{min-width:34px;text-align:center;color:var(--texto);font-size:16px}
+.copiar-estado{min-height:20px;margin:4px 0 0;font-size:14px;color:var(--acento2,#5eead4)}
 .usar-beat:disabled{opacity:.6}
 @media (max-width:899px){ body.escribiendo .estudio-btn{display:none} }
 

@@ -1,5 +1,5 @@
 {
-  "web": 5,
+  "web": 6,
   "apkMin": 3,
   "apk": {
     "versionCode": 3,
@@ -16,6 +16,7 @@
     "js/rimas.js",
     "js/db.js",
     "js/app.js",
-    "js/estudio.js"
+    "js/estudio.js",
+    "js/copiar.js"
   ]
 }
